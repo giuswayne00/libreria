@@ -380,10 +380,10 @@ function openMenu(){
  <section class="pn-sec"><h3>Copia di sicurezza</h3><p>Un file con tutti i titoli e le note, da conservare dove vuoi. Le foto di copertina non sono nel file.</p>
   <div class="pn-row"><button type="button" class="pn-btn" data-a="save" disabled>Scarica la copia</button><button type="button" class="pn-btn" data-a="load">Ripristina da un file</button></div>
   <input type="file" class="pn-file" tabindex="-1" aria-hidden="true"><p class="pn-hint" data-e="dl" role="status">Controllo se qui si può scaricare…</p><div data-e="back" aria-live="polite"></div></section>
- <section class="pn-sec"><h3>I tuoi dati</h3><p>Libri e note stanno solo su questo dispositivo, e l'app funziona anche senza internet. Se cancelli l'app o i dati del browser si perdono: scarica ogni tanto una copia di sicurezza.</p></section>
+ <section class="pn-sec"><h3>I tuoi dati</h3><p>Quello che aggiungi o modifichi qui resta solo su questo dispositivo, e l'app funziona anche senza internet. Se cancelli l'app o i dati del browser, tornano i libri di partenza ma perdi le tue modifiche: scarica ogni tanto una copia di sicurezza.</p></section>
  <section class="pn-sec"><h3>Sulla schermata Home</h3><h4>iPhone, con Safari</h4><ol><li>Tocca Condividi</li><li>Scegli «Aggiungi alla schermata Home»</li></ol>
   <h4>Android, con Chrome</h4><ol><li>Apri il menu con i tre puntini</li><li>Scegli «Aggiungi a schermata Home»</li></ol>
-  <p class="pn-hint">Su iPhone carica i tuoi libri dopo averla aggiunta, aprendola dalla sua icona: lì ha un archivio suo.</p><p data-e="dt" hidden></p><button type="button" data-a="inst" hidden></button></section>`;
+  <p class="pn-hint">Su iPhone aggiungi e modifica i libri sempre dalla sua icona: lì ha un archivio separato da Safari.</p><p data-e="dt" hidden></p><button type="button" data-a="inst" hidden></button></section>`;
  const E=n=>p.el.querySelector(`[data-e="${n}"]`),A=n=>p.el.querySelector(`[data-a="${n}"]`),file=p.body.querySelector(".pn-file");
  function counts(){
   const l=own(),c=f=>l.filter(f).length,si=i=>i.kind==="altro"&&/^sintesi/i.test(i.source||"");
