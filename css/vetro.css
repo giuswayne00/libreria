@@ -31,3 +31,11 @@ dialog.pn{--ink:#1b1916;--soft:#57524a;--line:#b9b3ab;--wash:#ffffffb3;--bad:#a3
 .pn progress,.pn progress::-webkit-progress-bar{background:#dcd9e4}.pn select option{background:#fff;color:#1b1916}
 @media(hover:hover) and (pointer:fine){.soft:hover,.round:hover,.arr:hover{background:linear-gradient(160deg,#ffffffe0,#ffffff80)!important}}
 @media(min-width:760px){.tabs{flex:none!important;max-width:none}.tools{gap:16px}}
+
+.top{flex-wrap:wrap}
+@media(max-width:350px){.top h1{flex-basis:100%!important}}
+.top h1{flex:1 1 7rem;white-space:normal;overflow-wrap:anywhere}
+.page:focus-visible{outline:3px solid #1b1916!important;outline-offset:-5px}
+.pn-ask p{overflow-wrap:anywhere;max-height:min(28dvh,180px);overflow:auto}
+.pn-f{max-height:65%;overflow-y:auto}
+#wall [data-act=earlier]{grid-column:1/-1}

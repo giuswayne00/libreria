@@ -1,22 +1,17 @@
-/* Archivio: un documento per voce nella collezione "items".
-   Limite della piattaforma: 256 KiB per documento. Gli appunti piu lunghi proseguono in documenti
-   "<id>~p~<rev>~<n>" della stessa collezione: prima si scrivono le parti nuove, poi il documento
-   principale che le indica, infine si tolgono le vecchie, cosi un'interruzione non rovina nulla. */
+/* Legge anche le vecchie note a parti. Le nuove voci sono intere in IndexedDB. */
 window.LIB = window.LIB || {};
 {
   const LIB = window.LIB;
   const T = Object.assign({ load: 10000, save: 30000, saveMany: 120000, backoff: 1000, resub: 3000, batch: 400 }, LIB.storeTiming);
   const COLL = "items", PART = "~p~", PAGE = 1000;
-  const DOC_BYTES = 200 * 1024;          // margine sotto i 256 KiB
   const META_BYTES = 60 * 1024;          // tutto tranne gli appunti
   const NOTES_BYTES = 5 * 1024 * 1024;   // appunti di una sola voce
-  const WORKERS = 4;
   const KINDS = ["libro", "articolo", "altro"], STATES = ["letti", "ora", "leggere"];
   const TEXTS = ["title", "author", "source", "quote", "notes", "path"];
 
   /* ---------- errori ---------- */
   const TEXT_ERR = {
-    "sola-lettura": "Qui la libreria è in sola lettura: questo browser non permette di salvare sul dispositivo.",
+    "sola-lettura": "Qui la libreria è in sola lettura: aprila da claude.ai con il tuo account per salvare.",
     demo: "Questa è una voce di esempio: non si può salvare né eliminare. Aggiungine una tua.",
     invalid_argument: "Questa voce non può essere salvata: l'archivio l'ha rifiutata.",
     resource_exhausted: "Troppe richieste ravvicinate all'archivio. Riprova fra un minuto.",
@@ -84,7 +79,7 @@ window.LIB = window.LIB || {};
   let live = new Map(), extra = new Map();   // id documento -> dati grezzi (congelati)
   let extraOk = false, paging = null, pageLog = null, pageTimer = 0, lastBound = null;
   let view = null, batch = 0, notifyTimer = 0, loadTimer = 0, unsub = null, resubs = 0;
-  const listeners = new Set(), chains = new Map(), coversInUse = new Map();
+  const listeners = new Set();
   const isPart = id => id.includes(PART);
   const full = () => live.size >= PAGE;
   const complete = () => certain && (!full() || extraOk);
@@ -108,7 +103,7 @@ window.LIB = window.LIB || {};
         const p = all.get(`${id}${PART}${d.parts.rev}~${n}`);
         if (p) notes += p.text; else missing = true;
       }
-      const item = { ...out, id, kind: out.kind || "libro", status: out.status || "leggere", title: out.title || "Senza titolo" };
+      const item = { ...out, id, _rev:d._rev||d.updated||"", kind: out.kind || "libro", status: out.status || "leggere", title: out.title || "Senza titolo" };
       if (notes) item.notes = notes;
       if (missing) item.notesIncomplete = true;
       main.set(id, item);
@@ -205,14 +200,6 @@ window.LIB = window.LIB || {};
       }
     }
   }
-  // una scrittura per volta per documento
-  function inLine(id, job) {
-    const run = (chains.get(id) || Promise.resolve()).catch(() => {}).then(job);
-    chains.set(id, run);
-    const end = () => { if (chains.get(id) === run) chains.delete(id); };
-    run.then(end, end);
-    return run;
-  }
   const limit = (p, ms) => {
     let t;
     return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(own("timeout", "L'archivio non ha confermato in tempo. La modifica potrebbe arrivare più tardi: controlla prima di ripetere.")), ms); })]).finally(() => clearTimeout(t));
@@ -222,86 +209,40 @@ window.LIB = window.LIB || {};
     if (!db) throw store.mode === "caricamento" ? own("timeout", TEXT_ERR.timeout) : fail("sola-lettura");
     if (terminal) throw fail("revoked");
   }
-  const docRef = id => db.collection(COLL).doc(id);
 
-  function splitNotes(notes, firstRoom) {
-    const parts = [];
-    let start = 0, room = firstRoom, used = 0;
-    for (let i = 0; i < notes.length;) {
-      const c = notes.codePointAt(i), len = c > 0xffff ? 2 : 1;
-      const cost = c === 10 || c === 13 || c === 9 || c === 34 || c === 92 ? 2 : c < 32 ? 6 : c < 128 ? 1 : c < 2048 ? 2 : len === 2 ? 4 : 3;
-      if (used + cost > room) { parts.push(notes.slice(start, i)); start = i; used = 0; room = DOC_BYTES; }
-      used += cost; i += len;
-    }
-    parts.push(notes.slice(start));
-    return parts;
-  }
 
-  async function writeItem(id, input, tries) {
-    const { out, gone } = clean(input, true);
-    // prima di toccare una voce che non abbiamo letto con certezza, la rileggiamo
-    if (!certain || (!raw(id) && !complete())) {
-      const snap = await attempt(() => docRef(id).get(), 1);
-      if (snap.metadata.fromCache) throw fail("unavailable");
-      if (snap.exists) {
-        const d = snap.data();
-        if (d.parts) for (let n = 1; n <= d.parts.n; n++) {
-          const pid = `${id}${PART}${d.parts.rev}~${n}`, p = await attempt(() => docRef(pid).get(), 1);
-          if (p.exists) setRaw(pid, p.data());
-        }
-        setRaw(id, d);
-      } else if (raw(id)) setRaw(id, null);
-    }
-    const before = raw(id), prev = before && build().get(id);
-    if (prev && prev.notesIncomplete) throw own("unavailable", "Una parte degli appunti di questa voce non è ancora arrivata: riprova fra poco.");
-    const now = new Date().toISOString();
-    const doc = { ...before, ...(prev && prev.notes ? { notes: prev.notes } : {}), ...out };
-    for (const k of gone) delete doc[k];
-    delete doc.parts; delete doc.demo;
-    if (!doc.title) throw fail("titolo");
-    doc.id = id;
-    doc.kind = doc.kind || "libro";
-    doc.created = doc.created || now;
-    doc.updated = now;
-    const notes = doc.notes || "";
-    doc.status = doc.status || (notes.trim() ? "letti" : "leggere");
-    delete doc.notes;
-    const meta = bytes(doc);
-    if (meta > META_BYTES) throw own("troppo-grande", `«${doc.title.slice(0, 80)}»: citazione, titolo e altri campi sono troppo lunghi (${Math.ceil(meta / 1024)} KB, massimo ${META_BYTES / 1024}). Sposta il testo negli appunti.`);
-    const size = bytes(notes);
-    if (size > NOTES_BYTES) throw own("troppo-grande", `«${doc.title.slice(0, 80)}»: gli appunti sono troppo lunghi (${(size / 1048576).toFixed(1)} MB, massimo ${NOTES_BYTES / 1048576}). Dividili in due voci.`);
-    const [first, ...rest] = splitNotes(notes, DOC_BYTES - meta - 200);
-    if (first) doc.notes = first;
-    const written = [];
-    if (doc.cover) coversInUse.set(doc.cover, (coversInUse.get(doc.cover) || 0) + 1);
-    try {
-      if (rest.length) {
-        const rev = random();
-        doc.parts = { rev, n: rest.length };
-        for (let n = 0; n < rest.length; n++) {
-          const pid = `${id}${PART}${rev}~${n + 1}`, part = { id: pid, of: id, text: rest[n] };
-          await attempt(() => docRef(pid).set(part), tries);
-          written.push(pid); setRaw(pid, part);
-        }
-      }
-      await attempt(() => docRef(id).set(doc), tries);
-      setRaw(id, doc);
-    } catch (e) {
-      // "unavailable" lascia il dubbio che la scrittura sia arrivata: in quel caso le parti restano
-      if (written.length && !["unavailable", "revoked"].includes(e.code)) await dropParts(written);
-      throw e;
-    } finally {
-      if (doc.cover) { const n = coversInUse.get(doc.cover) - 1; if (n) coversInUse.set(doc.cover, n); else coversInUse.delete(doc.cover); }
-    }
-    await dropParts(partsOf(id).filter(p => !written.includes(p)));
-    return { ...clean(doc, false).out, ...(notes ? { notes } : {}), id };
-  }
-  const partsOf = id => [...new Set([...live.keys(), ...extra.keys()])].filter(k => k.startsWith(id + PART));
-  async function dropParts(ids) { // pulizia: se fallisce restano solo pezzi ignorati
-    for (const p of ids) try { await attempt(() => docRef(p).delete(), 2); setRaw(p, null); } catch { return; }
-  }
-  const isDemoItem = it => !!(it && (it.demo || (store.isDemo() && it.id && (LIB.demo || []).some(d => d.id === it.id))));
+  const isDemoItem = it => !!it?.demo;
   const target = it => it.id ? safeId(it.id) : newId(it.title);
+  function prepare(input, replace=false) {
+    if(!input || typeof input!=="object" || isDemoItem(input))throw fail("invalid_argument");
+    const id=target(input), old=build().get(id);
+    if(input.notesIncomplete || (old?.notesIncomplete && !replace))
+      throw own("unavailable",`«${(old||input).title||id}»: manca una parte degli appunti. Recupera una copia di sicurezza integra.`);
+    const {out,gone}=clean(input,true);
+    const value=replace?out:{...old,...out};
+    for(const k of gone)delete value[k];
+    if(!value.title)throw fail("titolo");
+    const expected=Object.hasOwn(input,"_rev")?input._rev:old?._rev??null;
+    const now=new Date().toISOString();
+    Object.assign(value,{id,_rev:crypto.randomUUID(),updated:now});
+    value.created ||= now;
+    value.kind ||= "libro";
+    value.status ||= value.notes?.trim()?"letti":"leggere";
+    const {notes,...meta}=value;
+    if(bytes(meta)>META_BYTES)throw own("troppo-grande",`«${value.title.slice(0,80)}»: citazione, titolo e altri campi sono troppo lunghi. Sposta il testo negli appunti.`);
+    if(utf8.encode(notes||"").length>NOTES_BYTES)throw own("troppo-grande",`«${value.title.slice(0,80)}»: gli appunti superano 5 MB. Dividili in due voci.`);
+    return {id,expected,value};
+  }
+  async function publish(rows) {
+    if(new Set(rows.map(r=>r.id)).size!==rows.length)throw fail("invalid_argument");
+    await db.commit(rows);
+    for(const r of rows){
+      const prefix=r.id+PART;
+      for(const k of [...live.keys(),...extra.keys()])if(k.startsWith(prefix)){live.delete(k);extra.delete(k)}
+      setRaw(r.id,r.value);
+    }
+    return rows.map(r=>r.value&&copy(r.value));
+  }
 
   /* ---------- copertine ---------- */
   const IMG = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
@@ -358,56 +299,38 @@ window.LIB = window.LIB || {};
     },
     // i campi assenti restano com'erano; undefined o null li toglie
     async save(item) {
-      if (!item || typeof item !== "object") throw fail("invalid_argument");
-      if (isDemoItem(item)) throw fail("demo");
       await writable();
-      const id = target(item);
-      return limit(inLine(id, () => writeItem(id, item, 3)), T.save);
+      return (await publish([prepare(item)]))[0];
     },
-    async saveMany(items, onProgress) {
-      const list = [...items], total = list.length, saved = [], failed = [];
+    async saveMany(items,onProgress) {
       await writable();
-      let at = 0, done = 0, stop = null, silent = 0;
-      batch++;
-      const worker = async () => {
-        while (at < total) {
-          const item = list[at++];
-          try {
-            if (stop) throw stop;
-            if (!item || typeof item !== "object") throw fail("invalid_argument");
-            if (isDemoItem(item)) throw fail("demo");
-            const id = target(item);
-            saved.push(await limit(inLine(id, () => writeItem(id, item, 7)), T.saveMany));
-            silent = 0;
-          } catch (error) {
-            failed.push({ item, error });
-            if (error.code === "timeout" || error.code === "unavailable") silent++;
-            if (isFatal(error.code) || error.code === "quota_exceeded" || error.code === "resource_exhausted" || silent >= 3) stop = stop || error;
-          }
-          done++;
-          if (onProgress) try { onProgress(done, total, failed.length); } catch (e) { console.error(e); }
-        }
-      };
-      try { await Promise.all(Array.from({ length: Math.min(WORKERS, total) }, worker)); }
-      finally { batch--; changed(); }
-      return { saved, failed };
+      const list=[...items];
+      try{
+        const saved=await publish(list.map(i=>prepare(i)));
+        onProgress?.(list.length,list.length,0);
+        return {saved,failed:[]};
+      }catch(error){return {saved:[],failed:list.map(item=>({item,error}))}}
     },
-    async remove(id) {
-      if (isDemoItem({ id })) throw fail("demo");
+    async restore(items) {
       await writable();
-      id = safeId(id);
-      return limit(inLine(id, async () => {
-        const it = build().get(id);
-        await attempt(() => docRef(id).delete(), 3);
-        setRaw(id, null);
-        await dropParts(partsOf(id));
-        let coverDeleted = false;
-        const cover = it && it.cover;
-        if (cover && complete() && !coversInUse.has(cover) && ![...build().values()].some(x => x.cover === cover)) {
-          try { const a = await assets(); if (a) { await a.delete(cover); coverDeleted = true; } } catch { /* resta un'immagine inutilizzata */ }
-        }
-        return { id, coverDeleted };
-      }), T.save);
+      return publish(items.map(i=>prepare(i,true)));
+    },
+    async snapshot(){
+      await writable();
+      const snap=await db.collection(COLL).get();
+      deliver(snap);
+      const rows=[...build().values()];
+      if(!rows.length || rows.some(i=>i.notesIncomplete))
+        throw own("unavailable","Copia bloccata. Archivio vuoto o appunti incompleti.");
+      return rows.map(({_rev,cover,...v})=>v);
+    },
+    async remove(id,expected) {
+      await writable();
+      id=safeId(id);
+      const old=build().get(id);
+      if(!old)throw fail("invalid_argument");
+      await publish([{id,expected:expected??old._rev,value:null}]);
+      return {id};
     },
     // fn() a ogni cambiamento di voci, mode o error; restituisce la funzione per smettere
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },

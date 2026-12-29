@@ -11,6 +11,7 @@ tutti:["La mensola è vuota","Aggiungi il primo libro, oppure importa le note da
 
 let sec="tutti",wall=false,query="",list=[],ids="",loading=true,started=false;
 let cur=-1,pos=0,vel=0,raf=0,last=0,W=200,half=300,T=[],P=[0];
+let focusShelf=false,wallStart=0;
 let mounted=new Map(),infoAt=0,infoTimer=0,sayTimer=0,wallN=0,wallIO=null;
 let open=null,opener=null,endTimer=0,dragY=0,dragRaf=0,watcher=null,openSig="";
 
@@ -135,7 +136,7 @@ function place(){
 }
 function pick(y){
  const old=mounted.get(cur),e=mounted.get(y);if(old)old.tabIndex=-1;if(e)e.tabIndex=0;
- cur=y;clearTimeout(infoTimer);
+ cur=y;if(focusShelf)e?.focus({preventScroll:true});clearTimeout(infoTimer);
  /* scorrendo veloce il testo sotto cambia al massimo ogni 150 ms */
  const wait=Math.abs(vel)>7?150-(performance.now()-infoAt):0;
  if(wait>0)infoTimer=setTimeout(info,wait);else info();
@@ -170,7 +171,7 @@ function tick(t){
  if(calm.matches){pos=g;vel=0}
  else{if(Math.abs(g-pos)>7){pos=g-Math.sign(g-pos)*7;vel=clamp(vel,-60,60)}
   for(let j=0;j<4;j++){vel+=((g-pos)*210-vel*21)*dt/4;pos+=vel*dt/4}}
- if(Math.abs(g-pos)<.0008&&Math.abs(vel)<.004){pos=g;vel=0;place()}else{place();raf=requestAnimationFrame(tick)}
+ if(Math.abs(g-pos)<.0008&&Math.abs(vel)<.004){pos=g;vel=0;place();focusShelf=false}else{place();raf=requestAnimationFrame(tick)}
 }
 /* Lo scorrimento salta subito alla meta: il movimento visibile è solo quello della molla. */
 let aim=-1,aimTimer=0;
@@ -178,14 +179,16 @@ function go(n){n=clamp(n,0,list.length-1);aim=n;clearTimeout(aimTimer);aimTimer=
 const step=d=>go((aim>=0?aim:cur)+d);
 
 /* ---------- parete ---------- */
-const cell=b=>`<button class="it" data-b="${esc(b.id)}"><div class="fr">${face(b)}</div><p>${esc(b.title)}</p>${b.author?`<span class="sub">${esc(b.author)}</span>`:""}<span class="sub">${row([label(b),stars(b)])}</span></button>`;
+const cell=b=>`<button class="it" data-b="${esc(b.id)}"><div class="fr" aria-hidden="true">${face(b)}</div><p>${esc(b.title)}</p>${b.author?`<span class="sub">${esc(b.author)}</span>`:""}<span class="sub">${row([label(b),stars(b)])}</span></button>`;
 function drawWall(){
- const w=$("wall"),n=Math.max(BLOCK,wallN);wallIO?.disconnect();
+ const w=$("wall");wallIO?.disconnect();
+ if(!wallN||wallStart>=list.length)wallStart=0;
+ const n=Math.max(wallStart+BLOCK,wallN);
  if(!list.length){wallN=0;w.innerHTML=`<div class="blank">${emptyHTML()}</div>`;return}
- wallN=Math.min(n,list.length);w.innerHTML=list.slice(0,wallN).map(cell).join("");
+ wallN=Math.min(n,list.length);w.innerHTML=(wallStart?'<button class="pill soft" data-act="earlier">Titoli precedenti</button>':"")+list.slice(wallStart,wallN).map(cell).join("");
  const more=()=>{
   if(wallN>=list.length)return;const s=document.createElement("i");w.append(s);
-  wallIO=new IntersectionObserver(e=>{if(!e.some(x=>x.isIntersecting))return;wallIO.disconnect();
+  wallIO=new IntersectionObserver(e=>{if(!wall||!s.isConnected||!e.some(x=>x.isIntersecting))return;wallIO.disconnect();
    s.insertAdjacentHTML("beforebegin",list.slice(wallN,wallN+BLOCK).map(cell).join(""));s.remove();wallN=Math.min(list.length,wallN+BLOCK);more()},{rootMargin:"900px"});
   wallIO.observe(s)};
  more();
@@ -210,7 +213,7 @@ function inside(b){
 }
 function fill(b){
  const D=$("book");D.style.cssText=vars(b);
- if(!D.firstChild)D.innerHTML=`<div class="bg" data-act="shut"></div><div class="desk"><div class="vol"><div class="page" tabindex="0"></div><div class="lid"><div class="cap"></div><div class="in"></div></div></div></div><div class="bars"><button class="pill" id="edit">Modifica</button><button class="pill" id="shut">Chiudi</button></div>`;
+ if(!D.firstChild)D.innerHTML=`<div class="bg" data-act="shut"></div><div class="desk"><div class="vol"><div class="page" tabindex="0"></div><div class="lid" aria-hidden="true"><div class="cap"></div><div class="in"></div></div></div></div><div class="bars"><button class="pill" id="edit">Modifica</button><button class="pill" id="shut">Chiudi</button></div>`;
  const e=s=>D.querySelector(s);e(".bg").innerHTML=LIB.scene(b);e(".page").innerHTML=pageHTML(b);e(".cap").innerHTML=LIB.cover(b);e(".in").innerHTML=inside(b);
  $("edit").hidden=!!b.demo;$("edit").dataset.id=b.id;openSig=JSON.stringify(b);
 }
@@ -296,9 +299,12 @@ function gestures(){
  D.addEventListener("wheel",e=>{if(!e.target.closest(".page"))e.preventDefault()},{passive:false});
 }
 function follow(name){
- const k=norm(name.split(/[#|]/)[0].split("/").pop().replace(/\.md$/i,"")),file=b=>norm((b.path||"").split("/").pop().replace(/\.md$/i,""));
- const b=items().find(b=>norm(b.title)===k)||items().find(b=>b.path&&file(b)===k);
- if(b)openBook(b.id);else LIB.toast(`“${name}” non è ancora nella tua libreria.`);
+ const path=v=>String(v||"").normalize("NFC").split("#")[0].replace(/\.md$/i,"").trim().toLowerCase();
+ const target=path(name),all=items(),exact=all.filter(b=>path(b.path)===target);
+ const key=norm(target);
+ const matches=exact.length?exact:target.includes("/")?[]:all.filter(b=>norm(b.title)===key||norm(path(b.path).split("/").pop())===key);
+ if(matches.length===1)openBook(matches[0].id);
+ else LIB.toast(matches.length?"Più note con questo nome. Specifica la cartella.":"Nota assente: "+name);
 }
 
 /* ---------- messaggi ---------- */
@@ -312,6 +318,8 @@ function search(){const q=norm($("q").value);if(q===query)return;const id=list[c
 function init(){
  $("tabs").innerHTML=Object.entries(SEC).map(([k,n])=>`<button data-s="${k}">${n}</button>`).join("");
  gestures();
+ document.addEventListener("pointerdown",()=>focusShelf=false,true);
+ document.addEventListener("focusin",e=>{if(!e.target.closest(".bk"))focusShelf=false});
  document.addEventListener("click",e=>{
   const x=e.target.closest("button,.bk,[data-act],[data-wiki]");if(!x)return;const d=x.dataset;
   if(d.wiki!=null){follow(d.wiki);return}
@@ -320,7 +328,14 @@ function init(){
   else if(x.id==="menu")LIB.menu?.open();
   else if(d.act==="import")(LIB.importUI||LIB.menu)?.open();
   else if(d.act==="clear"){$("q").value="";search();$("q").focus()}
-  else if(x.id==="wallbtn"){const id=list[cur]?.id;wall=!wall;wallN=wall?Math.max(BLOCK,cur+BLOCK):0;draw({keep:id,force:true});scrollTo(0,0);const c=wall&&id&&wallCell(id);if(c&&c.getBoundingClientRect().bottom>innerHeight)c.scrollIntoView({block:"center"})}
+  else if(x.id==="wallbtn"){const id=list[cur]?.id;wall=!wall;wallStart=wall?Math.max(0,cur-BLOCK):0;wallN=wall?Math.max(BLOCK,cur+BLOCK):0;
+   if(!wall){wallIO?.disconnect();$("wall").replaceChildren()}draw({keep:id,force:true});scrollTo(0,0);const c=wall&&id&&wallCell(id);if(c&&c.getBoundingClientRect().bottom>innerHeight)c.scrollIntoView({block:"center"})}
+  else if(d.act==="earlier"){
+   const first=$("wall").querySelector(".it");
+   wallStart=Math.max(0,wallStart-BLOCK);drawWall();
+   const prior=wallCell(first.dataset.b)?.previousElementSibling;
+   prior?.focus();prior?.scrollIntoView({block:"center"});
+  }
   else if(x.closest("#tabs")&&d.s)setSection(d.s);
   else if(x.id==="prev")step(-1);else if(x.id==="next")step(1);
   else if(x.closest("#info,#wall")&&d.b!=null){if(wall)cur=Math.max(0,list.findIndex(b=>b.id===d.b));openBook(d.b)}
@@ -336,7 +351,7 @@ function init(){
    return}
   if(wall||!list.length||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.closest?.("#tabs")||e.altKey||e.ctrlKey||e.metaKey)return;
   const m={ArrowLeft:()=>step(-1),ArrowRight:()=>step(1),Home:()=>go(0),End:()=>go(list.length-1),PageUp:()=>step(-10),PageDown:()=>step(10)}[e.key];
-  if(m){e.preventDefault();m()}
+  if(m){e.preventDefault();focusShelf=e.target.classList.contains("bk");m()}
   if((e.key==="Enter"||e.key===" ")&&e.target.classList?.contains("bk")){e.preventDefault();openBook(list[cur].id)}
  });
  let qt=0;$("q").addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(search,140)});

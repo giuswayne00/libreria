@@ -86,7 +86,8 @@ function openEditor(id){
  if(editorOpen)return;
  let found=id!=null&&LIB.store?.get?.(id);if(found?.demo)found=null;
  const isNew=!found,key="libreria:bozza:"+(isNew?"nuovo":id),missing=id!=null&&!found;
- const base=toForm(found||{kind:"libro",status:"leggere"}),saved=mem.get(key),newId=saved?.id||uid();
+ const base=toForm(found||{kind:"libro",status:"leggere"}),saved=mem.get(key),newId=uid();
+ let processing=false;
  let photo=typeof saved?.photo==="string"&&saved.photo.startsWith("data:image/")?saved.photo:"",cover=base.cover,photoId="",busy=false,leaving=false,timer,off;
  const start={...base};
  if(saved?.v)for(const k in base)if(typeof saved.v[k]==="string")start[k]=saved.v[k];
@@ -96,15 +97,15 @@ function openEditor(id){
 
  const p=editorOpen=panel({title:isNew?"Aggiungi":"Modifica",cls:"pn-ed",width:820,
   guard(){
-   if(busy)return true;
+   if(busy||processing)return true;
    if(!dirty())return false;
    p.ask(isNew?"Questo titolo non è ancora salvato.":"Ci sono modifiche non salvate.",[
     {label:"Continua a scrivere",kind:"main"},
-    {label:"Esci e tieni la bozza",run:()=>p.close()},
-    {label:isNew?"Butta via":"Annulla le modifiche",run:()=>{leaving=true;mem.del(key);p.close()}}]);
+    {label:"Esci e tieni la bozza",run:()=>{if(keep())p.close()}},
+    {label:isNew?"Butta via":"Annulla le modifiche",run:()=>{leaving=true;if([newId,saved?.id].includes(mem.get(key)?.id))mem.del(key);p.close()}}]);
    return true;
   },
-  onClose(){editorOpen=null;off?.();if(!leaving)keep()}});
+  onClose(){removeEventListener("pagehide",flush);document.removeEventListener("visibilitychange",flush);editorOpen=null;off?.();if(!leaving)keep()}});
 
  const seg=(name,opts,v)=>`<div class="pn-seg">${Object.entries(opts).map(([k,n])=>`<label><input type="radio" name="${name}" value="${k}" ${k===v?"checked":""}><span>${n}</span></label>`).join("")}</div>`;
  const custom=start.color&&!COLORS.some(c=>c[0]===start.color)?start.color:"";
@@ -137,20 +138,31 @@ function openEditor(id){
   <fieldset><legend class="pn-lg">Colore del libro</legend><div class="pn-sw"><label class="au"><input type="radio" name="color" value="" ${start.color?"":"checked"}><span>Automatico</span></label>${COLORS.map(([c,n])=>`<label><input type="radio" name="color" value="${c}" aria-label="${n}" ${c===start.color?"checked":""}><span style="background:${c}"></span></label>`).join("")}<label data-e="cus" ${custom?"":"hidden"}><input type="radio" name="color" value="${custom||"#888888"}" aria-label="Colore scelto da te" ${custom?"checked":""}><span style="background:${custom||"#888888"}"></span></label><label class="cu"><input type="color" value="${custom||"#888888"}" aria-label="Scegli un altro colore"><span aria-hidden="true">Altro colore</span></label></div></fieldset>
   <fieldset><legend class="pn-lg">Foto di copertina</legend><div class="pn-row"><button type="button" class="pn-btn" data-a="pick">Scegli una foto</button><button type="button" class="pn-txt" data-a="nophoto">Togli la foto</button><input type="file" class="pn-file" accept="image/*" tabindex="-1" aria-hidden="true"></div><p class="pn-err" data-e="photo" role="alert"></p></fieldset>
  </div></details></form>`;
- p.foot.innerHTML=`<p class="pn-msg bad" data-e="fail" role="alert" hidden></p><p class="pn-msg" data-e="lock" hidden></p><div class="pn-foot">${isNew?"":`<button type="button" class="pn-txt bad" data-a="del">Elimina</button>`}<button type="submit" form="${fid}" class="pn-btn main">Salva</button></div>`;
+ p.foot.innerHTML=`<p class="pn-msg bad" data-e="fail" role="alert" data-off="1" hidden></p><p class="pn-msg" data-e="lock" hidden></p><div class="pn-foot">${isNew?"":`<button type="button" class="pn-txt bad" data-a="del">Elimina</button>`}<button type="submit" form="${fid}" class="pn-btn main">Salva</button></div>`;
  const f=p.body.querySelector("form"),E=n=>p.el.querySelector(`[data-e="${n}"]`),I=n=>f.elements.namedItem(n),saveBtn=p.foot.querySelector(".main");
 
  const read=()=>{const v={},d=new FormData(f);for(const k in base)v[k]=k==="cover"?cover:LF(d.get(k)??"");return v};
  const changed=v=>Object.keys(base).filter(k=>v[k]!==base[k]);
  function dirty(){return!!photo||changed(read()).length>0}
+ function flush(){if(p.el.open)keep()}
+ addEventListener("pagehide",flush);
+ document.addEventListener("visibilitychange",flush);
  function keep(){
   clearTimeout(timer);if(leaving)return;const v=read(),ch=changed(v);
-  if(!photo&&!ch.length)return mem.del(key);
-  const rec={id:newId,v:Object.fromEntries(ch.map(k=>[k,v[k]]))};
-  if(!mem.set(key,photo?{...rec,photo}:rec)&&photo)mem.set(key,rec); // memoria piena: almeno il testo
+  if(!photo&&!ch.length){if([newId,saved?.id].includes(mem.get(key)?.id))mem.del(key);return true}
+  const previous=mem.get(key);
+  if(previous&&previous.id!==newId&&previous.id!==saved?.id){
+   fail("Esiste una bozza in un’altra scheda. Copia il testo o salva la voce prima di uscire.");
+   return false;
+  }
+  const rec={id:newId,rev:saved?saved.rev??null:found?._rev??null,v:Object.fromEntries(ch.map(k=>[k,v[k]]))};
+  if(mem.set(key,photo?{...rec,photo}:rec))return true;
+  if(photo)mem.set(key,rec);
+  fail("Spazio insufficiente per la bozza. Salva la voce o copia il testo prima di uscire.");
+  return false;
  }
  function fail(text){const m=E("fail");m.hidden=!text;m.dataset.off=text?"":"1";m.textContent=text||""}
- function lock(){const b=blocked(),t=notice(),m=E("lock");m.textContent=t;m.hidden=!t||!!p.asking;m.dataset.off=t?"":"1";saveBtn.disabled=!!b||busy;const x=p.foot.querySelector("[data-a=del]");if(x)x.disabled=!!b||busy}
+ function lock(){const b=blocked(),t=notice(),m=E("lock");m.textContent=t;m.hidden=!t||!!p.asking;m.dataset.off=t?"":"1";saveBtn.disabled=!!b||busy||processing;const x=p.foot.querySelector("[data-a=del]");if(x)x.disabled=!!b||busy}
  function draw(){
   const v=read();
   E("art").hidden=v.kind==="libro"&&!v.url;E("src").hidden=v.kind==="libro"&&!v.source;
@@ -172,14 +184,14 @@ function openEditor(id){
  let wasRate="";f.querySelector(".pn-st").addEventListener("pointerdown",()=>wasRate=I("rating").value);
  const noRate=()=>{f.querySelector('[name=rating][value="0"]').checked=true;later()};
  const file=f.querySelector(".pn-file");
- file.onchange=async()=>{const x=file.files[0];file.value="";if(!x)return;E("photo").textContent="";
-  try{photo=await readURL(await shrink(x));photoId="";later()}catch{E("photo").textContent="Non riesco a leggere questa immagine. Prova con una foto JPEG o PNG."}};
+ file.onchange=async()=>{const x=file.files[0];file.value="";if(!x||busy||processing)return;processing=true;lock();p.body.inert=true;E("photo").textContent="";
+  try{photo=await readURL(await shrink(x));photoId="";later()}catch{E("photo").textContent="Non riesco a leggere questa immagine. Prova con una foto JPEG o PNG."}finally{processing=false;p.body.inert=false;lock()}};
 
  // close è asincrono: si riapre quando la finestra di prima è davvero chiusa
  const reopen=x=>{p.el.addEventListener("close",()=>openEditor(x));p.close()};
  async function del(){
   busy=true;lock();fail("");
-  try{await LIB.store.remove(id);leaving=true;mem.del(key);busy=false;p.close();toast("Eliminato")}
+  try{await LIB.store.remove(id,found._rev);leaving=true;if([newId,saved?.id].includes(mem.get(key)?.id))mem.del(key);busy=false;p.close();toast("Eliminato")}
   catch(e){busy=false;lock();fail("Non eliminato."+errText(e))}
  }
  p.el.addEventListener("click",e=>{
@@ -188,7 +200,7 @@ function openEditor(id){
   if(a==="norate"){noRate();f.querySelector('[name=rating][value="1"]').focus()}
   else if(a==="pick")file.click();
   else if(a==="nophoto"){photo="";photoId="";cover="";later();f.querySelector("[data-a=pick]").focus()}
-  else if(a==="fresh"){leaving=true;mem.del(key);reopen(id)}
+  else if(a==="fresh"){leaving=true;if([newId,saved?.id].includes(mem.get(key)?.id))mem.del(key);reopen(id)}
   else if(a==="dup"){const go=E("dup").dup.id,only=changed(read()).every(k=>["title","kind","status"].includes(k))&&!photo;if(only){leaving=true;mem.del(key)}reopen(go)}
   else if(a==="preview"){const b=e.target.closest("button"),on=b.getAttribute("aria-pressed")!=="true",t=I("notes");b.setAttribute("aria-pressed",on);b.textContent=on?"Torna a scrivere":"Anteprima";
    E("pv").hidden=!on;t.parentElement.hidden=on;if(on)E("pv").innerHTML=t.value.trim()?LIB.renderNotes(LF(t.value)):"<p>Nessuna nota ancora.</p>";else t.focus()}
@@ -196,7 +208,7 @@ function openEditor(id){
  });
 
  f.addEventListener("submit",async e=>{
-  e.preventDefault();if(busy)return;fail("");
+  e.preventDefault();if(busy||processing)return;fail("");
   const v=read(),title=v.title.trim();
   if(!title){setErr("title","Scrivi il titolo.");I("title").focus();return}
   const url=v.url!==base.url||v.url?fixURL(v.url):"";
@@ -220,9 +232,10 @@ function openEditor(id){
    }
    if(rec.status!=="ora"&&(isNew||ch.includes("status")))rec.progress=0;
    if(photo){if(!photoId)photoId=await LIB.store.uploadCover(toBlob(photo));rec.cover=photoId}
+   rec._rev=isNew?null:(saved&&Object.hasOwn(saved,"rev")?saved.rev:found._rev);
    rec.updated=now;
    await LIB.store.save(rec);
-   leaving=true;mem.del(key);busy=false;p.close();toast(isNew?"Aggiunto alla libreria":"Salvato");
+   leaving=true;if([newId,saved?.id].includes(mem.get(key)?.id))mem.del(key);busy=false;p.close();toast(isNew?"Aggiunto alla libreria":"Salvato");
   }catch(err){busy=false;p.body.inert=false;saveBtn.textContent="Salva";lock();fail("Non ancora salvato, ma il testo è qui."+errText(err))}
  });
 
@@ -323,7 +336,7 @@ function openImport(){
    const now=new Date().toISOString();
    const list=pick.map(r=>{const o=r.match&&LIB.store.get(r.match),it={...(o||{}),...r.item,updated:now};
     if(o){it.id=o.id;it.created=o.created||now;if(!r.item.cover&&o.cover)it.cover=o.cover}else{it.id=it.id||uid();it.created=it.created||now}
-    delete it.demo;r.item.id=it.id;return it});
+    it._rev=r.match?r.item._rev:null;delete it.demo;r.item.id=it.id;return it});
    const res=await LIB.store.saveMany(list,(a,b)=>{if(a&&typeof a==="object"){b=a.total;a=a.done}show(Math.min(+a||0,list.length),+b||list.length,"Titoli")});
    const bad=res?.failed||[],ids=new Set(bad.map(b=>b.item.id)),good=pick.length-bad.length,web=pick.filter(r=>r.web&&!ids.has(r.item.id)).length;
    rows.forEach(r=>r.on=r.on&&ids.has(r.item.id));saving=false;step="done";x.disabled=false;
@@ -389,26 +402,38 @@ function openMenu(){
   const l=own(),c=f=>l.filter(f).length,si=i=>i.kind==="altro"&&/^sintesi/i.test(i.source||"");
   E("num").innerHTML=l.length?[[c(i=>i.kind==="libro"),"Libri"],[c(i=>i.kind==="articolo"),"Articoli"],[c(si),"Sintesi"],[c(i=>i.kind==="altro"&&!si(i)),"Altre note"]].filter(([n])=>n).map(([n,t])=>`<div><dt>${t}</dt><dd>${n}</dd></div>`).join(""):"";
   E("num").hidden=!l.length;const x=notice()||(l.length?"":"La libreria è ancora vuota: i titoli che vedi sono esempi.");E("lock").textContent=x;E("lock").hidden=!x;
-  A("load").disabled=!!blocked()||restoring;
-  if(dl!==undefined){A("save").hidden=!dl;A("save").disabled=!l.length;if(!dl)E("dl").textContent="In questa vista non si possono scaricare file."}
+  A("imp").disabled=restoring;A("load").disabled=!!blocked()||restoring;
+  if(dl!==undefined){A("save").hidden=!dl;A("save").disabled=restoring||!l.length;if(!dl)E("dl").textContent="In questa vista non si possono scaricare file."}
  }
  const off=watch(counts);counts();
  use("downloads").then(d=>{dl=d;if(d)E("dl").textContent="";counts()});
 
  async function backup(){
-  const items=own(),day=new Date().toLocaleDateString("sv");E("dl").textContent="";A("save").disabled=true;
-  try{await dl.save({filename:`libreria-${day}.json`,data:JSON.stringify({app:"libreria-personale",version:1,date:new Date().toISOString(),items},null,1)});E("dl").textContent=`Copia pronta: ${pl(items.length,"titolo","titoli")}.`}
-  catch(e){const c=e?.code;E("dl").textContent=c==="declined"?"Non è stato scaricato nulla.":c==="rate_limited"?"C'è già una richiesta aperta. Aspetta un momento e riprova.":c==="too_large"?"Il file è troppo grande per essere scaricato da qui.":"Da qui non riesco a scaricare il file. Apri la pagina nel browser o al computer e riprova."}
+  const day=new Date().toLocaleDateString("sv");E("dl").textContent="";A("save").disabled=true;
+  try{const items=await LIB.store.snapshot();await dl.save({filename:`libreria-${day}.json`,data:JSON.stringify({app:"libreria-personale",version:1,date:new Date().toISOString(),items},null,1)});E("dl").textContent=`Copia pronta: ${pl(items.length,"titolo","titoli")}.`}
+  catch(e){const c=e?.code;E("dl").textContent=e?.italian?e.message:c==="declined"?"Non è stato scaricato nulla.":c==="rate_limited"?"C'è già una richiesta aperta. Aspetta un momento e riprova.":c==="too_large"?"Il file è troppo grande per essere scaricato da qui.":"Da qui non riesco a scaricare il file. Apri la pagina nel browser o al computer e riprova."}
   A("save").disabled=false;
  }
  file.onchange=async()=>{
   const f=file.files[0];file.value="";if(!f)return;back=null;const box=E("back"),bad=t=>box.innerHTML=`<p class="pn-msg bad" style="margin-top:12px">${esc(t)}</p>`;
   let data;try{data=JSON.parse(await f.text())}catch{return bad("Questo file non è una copia della libreria: non riesco a leggerlo.")}
   const raw=Array.isArray(data)?data:data?.items;
-  if(!Array.isArray(raw)||(!Array.isArray(data)&&data.app!=="libreria-personale"))return bad("Questo file non è una copia della libreria.");
+  if(!Array.isArray(raw)||(!Array.isArray(data)&&(data.version!==1||data.app!=="libreria-personale")))return bad("Questo file non è una copia della libreria.");
   const ok=[...new Map(raw.map(cleanItem).filter(Boolean).map(i=>[i.id,i])).values()];
   if(!ok.length)return bad("In questo file non ci sono titoli validi.");
+  if(ok.length!==raw.length||raw.some(x=>x.notesIncomplete||
+   !/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(x.id)||
+   typeof x.kind!=="string"||typeof x.status!=="string"||
+   TEXT.some(k=>k in x&&typeof x[k]!=="string")||
+   ["created","updated"].some(k=>k in x&&(!Number.isFinite(Date.parse(x[k]))||new Date(x[k]).toISOString()!==x[k]))||
+   ("tags" in x&&(!Array.isArray(x.tags)||x.tags.some(t=>typeof t!=="string")))||
+   ("color" in x&&(typeof x.color!=="string"||(x.color&&!isHex(x.color))))||
+   ("year" in x&&typeof x.year!=="string"&&!Number.isFinite(x.year))||
+   Object.entries({rating:5,progress:100,pages:1e6}).some(([k,max])=>k in x&&(!Number.isFinite(x[k])||x[k]<0||x[k]>max))
+ ))return bad("Copia incompleta, duplicata o con campi non validi. Nessun dato modificato.");
   const here=new Map(own().map(i=>[i.id,i])),neu=ok.filter(i=>!here.has(i.id)),newer=ok.filter(i=>here.has(i.id)&&(here.get(i.id).updated||"")>(i.updated||"")),old=ok.length-neu.length-newer.length;
+  // la copia vale per ciò che si vede ora: se nel frattempo una voce cambia, il ripristino si ferma
+  for(const i of ok){const h=here.get(i.id);i._rev=h?._rev??null;if(h?.cover)i.cover=h.cover;else delete i.cover}
   back={ok,newer:new Set(newer.map(i=>i.id))};const n=raw.length-ok.length;
   box.innerHTML=`<div class="pn-msg" style="margin-top:12px"><p>${pl(neu.length,"titolo da aggiungere","titoli da aggiungere")}, ${pl(old,"titolo già presente da sostituire","titoli già presenti da sostituire")}.${newer.length?` ${newer.length===1?"1 titolo è stato modificato":newer.length+" titoli sono stati modificati"} qui dopo la copia.`:""}${n?` ${pl(n,"voce non valida o doppia, saltata","voci non valide o doppie, saltate")}.`:""} Nessun titolo viene eliminato.</p>
   ${newer.length?`<label class="pn-ck"><input type="checkbox" data-e="newer"><span>Sostituisci anche quelli modificati dopo la copia</span></label>`:""}
@@ -422,8 +447,8 @@ function openMenu(){
   restoring=true;counts();p.el.querySelector("[data-pn=close]").disabled=true;
   box.innerHTML=`<progress aria-label="Ripristino" value="0" max="${list.length}"></progress><p class="pn-hint">Ripristino in corso. Tieni aperta questa pagina.</p>`;
   let text,cls="";
-  try{const res=await LIB.store.saveMany(list,a=>{const b=box.querySelector("progress");if(b)b.value=+(a?.done??a)||0});const bad=res?.failed||[];text=`${pl(list.length-bad.length,"titolo ripristinato","titoli ripristinati")}.`;if(bad.length){cls="bad";text+=` ${pl(bad.length,"non salvato","non salvati")}: ${bad[0].error?.message||""} Puoi riprovare con lo stesso file.`}}
-  catch(e){cls="bad";text="Il ripristino si è fermato. Puoi riprovare con lo stesso file."+errText(e)}
+  try{await LIB.store.restore(list);text=pl(list.length,"titolo ripristinato","titoli ripristinati")+"."}
+  catch(e){cls="bad";text="Ripristino non riuscito."+errText(e)}
   restoring=false;p.el.querySelector("[data-pn=close]").disabled=false;counts();box.innerHTML=`<p class="pn-msg ${cls}" style="margin-top:12px">${esc(text)}</p>`;
  }
 

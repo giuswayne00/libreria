@@ -73,7 +73,7 @@ window.LIB = window.LIB || {};
       if (/^[|>][+-]?\d?[+-]?(\s+#.*)?$/.test(v)) {
         const body = [];
         while (inBlock(lines[i])) body.push(lines[i++]);
-        const pad = Math.min(...body.filter(l => l.trim()).map(l => /^\s*/.exec(l)[0].length), 99);
+        const pad = body.reduce((n,l)=>l.trim()?Math.min(n,/^\s*/.exec(l)[0].length):n,Infinity);
         const rows = body.map(l => l.slice(pad).trimEnd());
         value = v[0] === "|" ? rows.join("\n") : rows.join("\n").replace(/([^\n])\n(?!\n)/g, "$1 ");
         value = value.trim();
@@ -376,7 +376,8 @@ window.LIB = window.LIB || {};
     const lead = rx => { while (raw.length && !raw[0].trim()) raw.shift(); if (raw.length && rx(raw[0].trim())) { raw.shift(); return true; } };
     let cut = used.size > kept.size;
     cut = lead(l => /^#\s/.test(l) && key(unlink(l.slice(2))) === key(item.title) || /^#\s/.test(l) && key(l) === key(file)) || cut;
-    cut = lead(l => /^>\s*\[\[[^\]]+\]\]/.test(l)) || cut;
+    // riga di navigazione: solo collegamenti, oppure un rimando all'indice del vault
+    cut = lead(l => /^>\s*(\[\[[^\]]+\]\][\s·|,–—-]*)+$/.test(l) || /^>\s*\[\[(knowledge|indice|index|home)\]\]/i.test(l)) || cut;
     if (cut) lead(l => /^---+$/.test(l));
     const notes = raw.join("\n").trim();
     if (notes) item.notes = notes;
@@ -467,16 +468,19 @@ window.LIB = window.LIB || {};
 
     // abbinamento: prima lo stesso percorso, poi titolo+autore; ogni voce si usa una volta sola
     const store = LIB.store, present = store && !store.isDemo() ? store.items().filter(i => !i.demo) : [];
-    const id2 = i => { const t = key(i.title || ""); return t ? `${t}|${key(i.author || "")}` : ""; };
+    const id2=i=>JSON.stringify([i.title,i.author].map(v=>nfc(v||"").trim().toLowerCase()));
     const byPath = new Map(), byName = new Map(), byId = new Map();
     for (const i of present) {
       byId.set(i.id, i);
-      if (i.path) byPath.set(nfc(i.path), i);
+      if (i.path) byPath.set(nfc(i.path),byPath.has(nfc(i.path))?null:i);
       const k = id2(i); if (k) byName.set(k, [...(byName.get(k) || []), i]);
     }
     const taken = new Set();
     for (const r of good) { const m = byPath.get(r.path); if (m && !taken.has(m.id)) { r.match = m; taken.add(m.id); } }
-    for (const r of good) if (!r.match) { const m = (byName.get(id2(r.item)) || []).find(x => !taken.has(x.id)); if (m) { r.match = m; taken.add(m.id); } }
+    for (const r of good) if (!r.match) {
+      const candidates=(byName.get(id2(r.item))||[]).filter(i=>!taken.has(i.id)&&!i.path);
+      if(candidates.length===1){r.match=candidates[0];taken.add(r.match.id)}
+    }
 
     const findCover = coverFinder(images), ids = new Set(byId.keys());
     for (const r of good) {

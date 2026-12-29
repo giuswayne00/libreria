@@ -103,7 +103,7 @@ window.LIB = window.LIB || {};
             const wiki = baseName(target);
             const shown = label || (target.includes("#") && wiki ? `${wiki} › ${target.split("#").pop()}` : wiki || target.replace(/^#/, ""));
             emit(wiki
-              ? `<button type="button" class="link" data-wiki="${esc(wiki)}">${esc(shown)}</button>`
+              ? `<button type="button" class="link" data-wiki="${esc(target)}">${esc(shown)}</button>`
               : esc(shown), e + 2);
             continue;
           }
@@ -292,11 +292,12 @@ window.LIB = window.LIB || {};
   LIB.countNotes = md => {
     if (!md) return 0;
     const key = String(md);
+    if(key.length>4096){const stat={n:0};blocks(split(key),0,stat,false);return stat.n}
     let n = counted.get(key);
     if (n === undefined) {
       const stat = { n: 0 };
       blocks(split(key), 0, stat, false);
-      if (counted.size > 4000) counted.clear();
+      if (counted.size >= 256) counted.clear();
       counted.set(key, n = stat.n);
     }
     return n;
