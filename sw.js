@@ -1,0 +1,7 @@
+/* Tiene l'app sul dispositivo: dopo la prima apertura funziona anche senza rete. */
+const V="libreria-ea950501c8db",FILE=["./", "css/app.css", "css/cover.css", "css/editor.css", "css/font.css", "css/notte.css", "font/space-grotesk-latin-400-normal.woff2", "font/space-grotesk-latin-600-normal.woff2", "font/space-grotesk-latin-ext-400-normal.woff2", "font/space-grotesk-latin-ext-600-normal.woff2", "icone/180.png", "icone/192.png", "icone/512.png", "index.html", "js/art.js", "js/avvio.js", "js/demo.js", "js/editor.js", "js/gallery.js", "js/import.js", "js/locale.js", "js/notes.js", "js/notte.js", "js/store.js", "manifest.webmanifest"];
+self.addEventListener("install",e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILE.map(f=>new Request(f,{cache:"reload"})))).then(()=>self.skipWaiting())));
+self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^libreria-[0-9a-f]{12}$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener("fetch",e=>{const r=e.request,u=new URL(r.url);if(r.method!=="GET"||u.origin!==location.origin)return;
+ if(u.pathname.includes("/_blob/")){e.respondWith(caches.open("libreria-foto").then(c=>c.match(r.url)).then(x=>x||new Response("",{status:404})));return}
+ e.respondWith(caches.open(V).then(c=>c.match(r.mode==="navigate"?"index.html":r,{ignoreSearch:true})).then(x=>x||fetch(r)))});

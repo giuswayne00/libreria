@@ -1,0 +1,33 @@
+/* Copertine. Le misure sono in cqw/cqh: la copertina e identica a ogni grandezza. */
+.cv{position:relative;display:block;width:100%;height:100%;aspect-ratio:2/3;container-type:size;overflow:hidden;background:var(--bc);color:var(--bk);border-radius:2px 5px 5px 2px;text-align:left;line-height:1.2;isolation:isolate}
+.cv .ar{position:absolute;left:0;bottom:0;width:100%;height:max(calc(var(--a)*1cqw),calc(var(--a)*.6667cqh));overflow:hidden;display:block}
+.cv .ar.up{bottom:auto;top:var(--m,0cqw)}
+.cv .ar.wi{left:11cqw;width:80cqw;bottom:9cqw}
+.cv .ar.wi.up{bottom:auto}
+.cv .ar.pl{inset:0;height:100%}
+.cv .tx{position:absolute;left:11cqw;width:81cqw;top:var(--t,8cqw);display:block;z-index:1}
+.cv .mh{z-index:1}
+.cv .tx.lo{top:auto;bottom:6cqw}
+.cv .tx.plate{left:12cqw;width:78cqw;top:13cqw;padding:5cqw;background:var(--bc);box-shadow:0 0 0 1.1cqw var(--bk)}
+.cv .ti{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n);overflow:hidden;font:var(--f);font-size:max(calc(var(--fs)*1cqw),13px);line-height:var(--lh);padding:.1em 0 .14em;margin:-.1em 0 -.14em;overflow-wrap:anywhere;letter-spacing:0;text-transform:none}
+.cv .ti.hy{hyphens:auto}
+.cv .au{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--an);overflow:hidden;font:600 max(13px,6.2cqw)/1.2 'Schibsted Grotesk',system-ui,sans-serif;margin-top:3cqw;overflow-wrap:anywhere}
+.cv .mh{position:absolute;inset:0 0 auto;height:13cqw;padding:0 8cqw 0 11cqw;background:var(--bk);color:var(--bc);font:800 max(13px,6cqw)/13cqw 'Schibsted Grotesk',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.cv:has(>img)::after{z-index:2}
+/* sotto i 140px la copertina e una miniatura: il testo resta in proporzione */
+@container (max-width:139px){.cv .ti{font-size:calc(var(--fs)*1cqw)}.cv .au{font-size:7.4cqw}.cv .mh{font-size:7.4cqw}}
+.foil .ti{background:linear-gradient(110deg,#d9a441 20%,#fff3bf 45%,#efc25a 55%,#d9a441 80%) calc(var(--g,.5)*100%) 0/260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.cv::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0003,#fff5 2.5%,#0002 6%,#0000 9%),linear-gradient(115deg,#fff0 35%,#fff5 50%,#fff0 65%) calc(var(--g,.5)*100%) 0/300% 100%}
+.cv.mag{border-radius:1px}
+.cv.mag::after{background:linear-gradient(90deg,#0002,#0000 3%),linear-gradient(115deg,#fff0 38%,#fff6 50%,#fff0 62%) calc(var(--g,.5)*100%) 0/300% 100%}
+/* incarto: vale anche sul dorso */
+.kraft{--bc:#cfa878!important;--bk:#3a2410!important}
+.kraft .bow{--y:72%;position:absolute;inset:0;background:linear-gradient(var(--rc),var(--rc)) 50% 0/9% 100% no-repeat,linear-gradient(var(--rc),var(--rc)) 0 var(--y)/100% 6% no-repeat,repeating-linear-gradient(100deg,#fff1 0 3px,#0000 3px 9px)}
+.kraft .bow::after{content:"";position:absolute;left:50%;top:calc(var(--y)*.94 + 3%);width:30%;height:13%;transform:translate(-50%,-50%);background:var(--rc);clip-path:polygon(0 0,50% 40%,100% 0,100% 100%,50% 60%,0 100%);filter:brightness(.86)}
+.kraft.low .bow{--y:88%}
+.kraft .tag{position:absolute;z-index:1;left:11cqw;right:11cqw;top:10cqw;display:block;background:#fffaf0;padding:5cqw 6cqw;box-shadow:0 2px 5px #0003;transform:rotate(-2deg);color:#26180b}
+.kraft .ti{font:600 max(13px,calc(var(--fs)*1cqw))/1.2 'Schibsted Grotesk',system-ui,sans-serif}
+.kraft .au{font-weight:400;margin-top:2cqw}
+@container (max-width:139px){.kraft .ti{font-size:calc(var(--fs)*1cqw)}}
+.scene{display:block;width:100%;height:100%}
