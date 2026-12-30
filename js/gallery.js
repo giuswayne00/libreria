@@ -2,7 +2,7 @@
 {
 const LIB=window.LIB=window.LIB||{},$=i=>document.getElementById(i),esc=s=>LIB.esc(s==null?"":String(s));
 const calm=matchMedia("(prefers-reduced-motion:reduce)"),wide=matchMedia("(min-width:900px)");
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=96,BLOCK=30,TABS=["#ff5a1f","#1238ff","#ffffff","#2b2b33"];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=96,BLOCK=30;
 const SEC={tutti:"Tutti",articoli:"Articoli",sintesi:"Sintesi"};
 const EMPTY={
 tutti:["La mensola è vuota","Aggiungi il primo libro, oppure importa le note da Obsidian dal menu."],
@@ -93,13 +93,26 @@ function drawShelf(at){
  pos=at;if(!started&&!calm.matches){pos=at-.6;started=true}
  place();kick();if(held)mounted.get(cur)?.focus({preventScroll:true});
 }
-/* Un segnalibro per ogni appunto, sempre il numero esatto: più sono, più diventano sottili e sporgenti. */
-const far=b=>clamp((count(b)-4)/20,0,1);
+/* Un segnalibro per ogni appunto, fino a 20: più sono, più diventano sottili e sporgenti.
+   L'usura (strappi, pieghe, orecchie, colore sbiadito) nasce dall'id: ogni libro ha sempre la sua. */
+const MARKS=20,WORN=[["#ee5a26","#f58a5f","#a83a12"],["#2a48e0","#6d83ee","#172a94"],["#f3eee2","#ffffff","#b9b09c"],["#34343c","#64646e","#141418"]];
+const nmarks=b=>Math.min(MARKS,count(b)),far=b=>clamp((nmarks(b)-4)/16,0,1);
 function marks(b){
- const n=count(b);if(!n)return"";
- const step=Math.min(13,86/n),h=Math.min(6.5,step*.68);let s="";
- for(let k=0;k<n;k++)s+=`<rect y="${(7+k*step).toFixed(2)}%" width="100%" height="${h.toFixed(2)}%" rx="${n>24?1:2}" fill="${TABS[k%4]}"/>`;
- return `<svg class="tab" aria-hidden="true" style="--far:${far(b).toFixed(2)}${n>24?";--ln-w:0":""}">${s}</svg>`;
+ const n=nmarks(b);if(!n)return"";
+ let z=7;for(const c of String(b.id))z=(z*31+c.charCodeAt(0))>>>0;
+ const rnd=()=>{z=(z+0x6d2b79f5)>>>0;let t=Math.imul(z^z>>>15,1|z);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},r=(a,c)=>a+rnd()*(c-a),q=v=>v.toFixed(1);
+ const w=18+10*far(b),step=Math.min(39,258/n),h=Math.min(19,step*.74);let s="";
+ for(let k=0;k<n;k++){
+  const [c,hi,lo]=WORN[k%4],y=21+k*step+r(-.06,.06)*step,x=w-r(0,.24)*(w-6),t=r(-.13,.13)*h,B=y+h,m=6+(x-6)*r(.35,.7),ear=rnd()<.45?Math.min(h*.5,r(3.5,6)):0,up=rnd()<.5;
+  /* bordo esterno consumato, con un'orecchia piegata su alcuni */
+  const e=[[x-r(0,1.2),y+t],[x-r(.2,2),y+t+h*.3],[x-r(0,1),y+t+h*.55],[x-r(.4,2.2),y+t+h*.8],[x-r(0,1.4),B+t]];
+  if(ear&&up)e.splice(0,2,[x-ear,y+t],[x-.4,y+t+ear]);else if(ear)e.splice(3,2,[x-.4,B+t-ear],[x-ear,B+t]);
+  const p=a=>a.map(v=>v.map(q).join(" ")).join("L");
+  s+=`<path fill="${c}" stroke="${lo}" stroke-width=".5" d="M0 ${q(y)}L${q(m)} ${q(y+t*.5+r(-.5,.5))}L${p(e)}L${q(m-r(0,3))} ${q(B+t*.5+r(-.5,.5))}L0 ${q(B)}Z"/>`
+   +`<path stroke="${lo}" stroke-width=".7" opacity=".55" d="M${q(m)} ${q(y+t*.5+.4)}L${q(m-r(-1.5,1.5))} ${q(B+t*.5-.4)}"/><path stroke="${hi}" stroke-width=".9" opacity=".8" d="M${q(m+.9)} ${q(y+t*.5+.6)}L${q(m+.6)} ${q(B+t*.5-.6)}"/>`;
+  if(ear)s+=`<path fill="${hi}" stroke="${lo}" stroke-width=".4" d="M${up?p([[x-ear,y+t],[x-.4,y+t+ear],[x-ear*.95,y+t+ear*.9]]):p([[x-ear,B+t],[x-.4,B+t-ear],[x-ear*.95,B+t-ear*.9]])}Z"/>`;
+ }
+ return `<svg class="tab" aria-hidden="true" viewBox="0 0 ${q(w)} 300" preserveAspectRatio="none" style="--far:${far(b).toFixed(2)}">${s}</svg>`;
 }
 function mount(i){
  const b=list[i],l=look(b),t=l.spine||34,wrap=false,e=document.createElement("div");
