@@ -2,7 +2,7 @@
 {
 const LIB=window.LIB=window.LIB||{},$=i=>document.getElementById(i),esc=s=>LIB.esc(s==null?"":String(s));
 const calm=matchMedia("(prefers-reduced-motion:reduce)"),wide=matchMedia("(min-width:900px)");
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=96,BLOCK=30,TABS=["#ff5a1f","#ffffff","#1238ff","#ff5a1f"];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),STEP=96,BLOCK=30,TABS=["#ff5a1f","#1238ff","#ffffff","#2b2b33"];
 const SEC={tutti:"Tutti",articoli:"Articoli",sintesi:"Sintesi"};
 const EMPTY={
 tutti:["La mensola è vuota","Aggiungi il primo libro, oppure importa le note da Obsidian dal menu."],
@@ -93,12 +93,20 @@ function drawShelf(at){
  pos=at;if(!started&&!calm.matches){pos=at-.6;started=true}
  place();kick();if(held)mounted.get(cur)?.focus({preventScroll:true});
 }
+/* Un segnalibro per ogni appunto, sempre il numero esatto: più sono, più diventano sottili e sporgenti. */
+const far=b=>clamp((count(b)-4)/20,0,1);
+function marks(b){
+ const n=count(b);if(!n)return"";
+ const step=Math.min(13,86/n),h=Math.min(6.5,step*.68);let s="";
+ for(let k=0;k<n;k++)s+=`<rect y="${(7+k*step).toFixed(2)}%" width="100%" height="${h.toFixed(2)}%" rx="${n>24?1:2}" fill="${TABS[k%4]}"/>`;
+ return `<svg class="tab" aria-hidden="true" style="--far:${far(b).toFixed(2)}${n>24?";--ln-w:0":""}">${s}</svg>`;
+}
 function mount(i){
  const b=list[i],l=look(b),t=l.spine||34,wrap=false,e=document.createElement("div");
  e.className="bk";e.dataset.n=i;e.setAttribute("role","button");e.tabIndex=i===cur?0:-1;e.setAttribute("aria-label",[b.title,b.author].filter(Boolean).join(", "));
  e.style.cssText=`${vars(b)};--T:calc(var(--W)*${t/220});height:calc(var(--W)*${1.5*(l.h||.95)});z-index:${i+1}`;
  let h=`<div class="sp ${wrap?"kraft":""}"><b>${esc(b.title)}</b><i style="${wrap?"background:"+hex(l.bg):""}"></i></div>`;
- if(!wrap)for(let k=0,m=Math.min(4,count(b));k<m;k++)h+=`<div class="tab" style="top:${16+k*13}%;background:${TABS[k]}"></div>`;
+ h+=marks(b);
  if(pct(b))h+=`<div class="rib" style="height:${clamp(pct(b),8,100)}%"></div>`;
  e.innerHTML=h;$("stage").append(e);mounted.set(i,e);return e;
 }
@@ -116,7 +124,8 @@ const ease=d=>{d=Math.max(0,1-Math.abs(d));return d*d*(3-2*d)};
 function place(){
  const n=list.length;if(!n||T.length!==n)return;
  const a=clamp(Math.floor(pos),0,n-1),z=Math.min(n-1,a+1),oa=ease(a-pos),oz=z>a?ease(z-pos):0;
- const ea=(W*1.24-T[a])*oa,ez=z>a?(W*1.24-T[z])*oz:0;
+ const room=i=>W*1.24-T[i]+far(list[i])*30; // chi ha segnalibri lunghi scosta di più i vicini
+ const ea=room(a)*oa,ez=z>a?room(z)*oz:0;
  const cx=i=>P[i]+T[i]/2+(i>a?ea:i===a?ea/2:0)+(z>a?(i>z?ez:i===z?ez/2:0):0);
  const ca=cx(a),m=ca+(cx(z)-ca)*clamp(pos-a,0,1)+(pos<0?pos*60:pos>n-1?(pos-n+1)*60:0),lean=clamp(vel*.9,-7,7),edge=half+40,quick=Math.abs(vel)>11;let made=0;
  let lo=a,hi=z;while(lo>0&&cx(lo-1)-m>-edge)lo--;while(hi<n-1&&cx(hi+1)-m<edge)hi++;
@@ -179,7 +188,7 @@ function go(n){n=clamp(n,0,list.length-1);aim=n;clearTimeout(aimTimer);aimTimer=
 const step=d=>go((aim>=0?aim:cur)+d);
 
 /* ---------- parete ---------- */
-const cell=b=>`<button class="it" data-b="${esc(b.id)}"><div class="fr" aria-hidden="true">${face(b)}</div><p>${esc(b.title)}</p>${b.author?`<span class="sub">${esc(b.author)}</span>`:""}<span class="sub">${row([label(b),stars(b)])}</span></button>`;
+const cell=b=>`<button class="it" data-b="${esc(b.id)}"><div class="fr" aria-hidden="true">${marks(b)}${face(b)}</div><p>${esc(b.title)}</p>${b.author?`<span class="sub">${esc(b.author)}</span>`:""}<span class="sub">${row([label(b),stars(b)])}</span></button>`;
 function drawWall(){
  const w=$("wall");wallIO?.disconnect();
  if(!wallN||wallStart>=list.length)wallStart=0;
