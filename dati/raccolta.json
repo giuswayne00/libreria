@@ -1,7 +1,7 @@
 {
  "app": "libreria-personale",
  "version": 1,
- "date": "2026-12-30T17:43:28.000Z",
+ "date": "2026-12-30T17:45:06.000Z",
  "items": [
   {
    "id": "predictably-irrational-ovg4kj1mokduj",
@@ -1062,6 +1062,17 @@
    "notes": "> Quando il numero di coloro che ricevevano superò il numero di coloro che davano, le province romane furono oppresse dal peso dei tributi.\n\n*Tenere a mente questa situazione e questi numeri dal punto di vista economico, per la stabilità di una nazione.*\n\n> È raro il caso che chi ha trascorso gran parte della propria vita negli affari di governo si abitui a vivere solo con se stesso, e nella perdita del potere ciò che più si sente è la mancanza di occupazione. Diocleziano invece aveva conservato il gusto per i piaceri più innocenti e naturali, e impiegava le ore libere nel costruire, piantare alberi e giardinaggio.\n\n*Se un imperatore può fare a meno del potere e dell'impegno del lavoro, allora puoi farlo anche tu, cercando il piacere nelle cose semplici.*",
    "created": "2026-12-30T17:43:11.000Z",
    "updated": "2026-12-30T17:43:28.000Z"
+  },
+  {
+   "id": "memorie-di-adriano-myourcenar1",
+   "kind": "libro",
+   "status": "letti",
+   "title": "Memorie di Adriano",
+   "author": "Marguerite Yourcenar",
+   "quote": "È difficile rimanere imperatore in presenza di un medico.",
+   "notes": "> È difficile rimanere imperatore in presenza di un medico.\n\n*Non siamo nessuno: siamo tutti uguali davanti ai problemi di salute e davanti alla malattia. Siamo tutti umani allo stesso modo.*",
+   "created": "2026-12-30T17:45:06.000Z",
+   "updated": "2026-12-30T17:45:06.000Z"
   }
  ]
 }
