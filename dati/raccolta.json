@@ -1,7 +1,7 @@
 {
  "app": "libreria-personale",
  "version": 1,
- "date": "2026-12-30T17:45:06.000Z",
+ "date": "2026-12-30T17:45:36.000Z",
  "items": [
   {
    "id": "predictably-irrational-ovg4kj1mokduj",
@@ -1070,9 +1070,9 @@
    "title": "Memorie di Adriano",
    "author": "Marguerite Yourcenar",
    "quote": "È difficile rimanere imperatore in presenza di un medico.",
-   "notes": "> È difficile rimanere imperatore in presenza di un medico.\n\n*Non siamo nessuno: siamo tutti uguali davanti ai problemi di salute e davanti alla malattia. Siamo tutti umani allo stesso modo.*",
+   "notes": "> È difficile rimanere imperatore in presenza di un medico.\n\n*Non siamo nessuno: siamo tutti uguali davanti ai problemi di salute e davanti alla malattia. Siamo tutti umani allo stesso modo.*\n\n> Si direbbe che il quadro dei miei giorni si componga di materiali diversi. Vi ravviso la mia natura, formata in parti uguali di cultura e d'istinto. Affiorano qua e là i graniti dell'inevitabile, dappertutto le frane del caso.\n\n*Questa è esattamente la vita di un uomo.*",
    "created": "2026-12-30T17:45:06.000Z",
-   "updated": "2026-12-30T17:45:06.000Z"
+   "updated": "2026-12-30T17:45:36.000Z"
   }
  ]
 }
