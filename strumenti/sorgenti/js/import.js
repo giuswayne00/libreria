@@ -228,9 +228,9 @@ window.LIB = window.LIB || {};
   for (const [k, names] of [
     ["libro", "libro libri book books romanzo romanzi saggio saggi ebook audiobook audiolibro fumetto fumetti manga manuale novel booknote booknotes"],
     ["articolo", "articolo articoli article articles clipping clippings paper papers blog blogpost post newsletter essay webclip webclips"],
-    ["altro", "podcast podcasts video videos film movie movies documentario corso corsi course courses conferenza talk talks lecture intervista"],
+    ["altro", "podcast podcasts video videos film movie movies documentario corso corsi course courses conferenza talk talks lecture intervista nota sintesi"],
   ]) for (const n of names.split(" ")) TYPE.set(n, k);
-  const FOLDER = new Map([...TYPE].filter(([n]) => !/^(post|blog|manuale|saggio|corso|corsi|courses?|talks?|video|videos|lecture|intervista|conferenza)$/.test(n)));
+  const FOLDER = new Map([...TYPE].filter(([n]) => !/^(post|blog|manuale|saggio|corso|corsi|courses?|talks?|video|videos|lecture|intervista|conferenza|nota|sintesi)$/.test(n)));
   FOLDER.set("blog", "articolo");
   for (const n of ["letture", "lettura", "reading", "readings", "biblioteca", "bookshelf", "library", "libreria"]) FOLDER.set(n, "");
   const kindOfWords = (s, map) => { for (const w of words(s).split(" ")) if (map.has(w)) return { kind: map.get(w) }; return null; };

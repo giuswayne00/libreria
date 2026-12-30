@@ -233,11 +233,21 @@ function inside(b){
  const q=b.quote||"",s=q.length>220?20:q.length>120?25:34;
  return `<q style="--qs:${s}px">${esc(q||"Qui andrà la tua frase preferita.")}</q><span>${q?"La tua frase":"Ancora da scegliere"}</span>`;
 }
+let saver=null;
+/* Scarica il libro aperto come nota .md, da mettere nella cartella di Obsidian. */
+async function noteFile(id){
+ const b=byId(id),d=await saver,B=$("md");if(!b||!d||B.disabled)return;B.disabled=true;
+ try{await d.save({filename:LIB.noteName(b),data:LIB.toMarkdown(b)});LIB.toast("Nota pronta: mettila nella cartella dei libri di Obsidian.")}
+ catch(e){if(e?.code!=="declined")LIB.toast("Da qui non riesco a scaricare la nota. Riprova dal browser o dal computer.")}
+ finally{B.disabled=false}
+}
 function fill(b){
  const D=$("book");D.style.cssText=vars(b);
- if(!D.firstChild)D.innerHTML=`<div class="bg" data-act="shut"></div><div class="desk"><div class="vol"><div class="page" tabindex="0"></div><div class="lid" aria-hidden="true"><div class="cap"></div><div class="in"></div></div></div></div><div class="bars"><button class="pill" id="edit">Modifica</button><button class="pill" id="shut">Chiudi</button></div>`;
+ if(!D.firstChild)D.innerHTML=`<div class="bg" data-act="shut"></div><div class="desk"><div class="vol"><div class="page" tabindex="0"></div><div class="lid" aria-hidden="true"><div class="cap"></div><div class="in"></div></div></div></div><div class="bars"><button class="pill" id="md" hidden>Scarica nota</button><button class="pill" id="edit">Modifica</button><button class="pill" id="shut">Chiudi</button></div>`;
  const e=s=>D.querySelector(s);e(".bg").innerHTML=LIB.scene(b);e(".page").innerHTML=pageHTML(b);e(".cap").innerHTML=LIB.cover(b);e(".in").innerHTML=inside(b);
- $("edit").hidden=!!b.demo;$("edit").dataset.id=b.id;openSig=JSON.stringify(b);
+ $("edit").hidden=!!b.demo;$("edit").dataset.id=b.id;$("md").dataset.id=b.id;
+ if(!saver)saver=(async()=>{try{return await window.claude?.use?.("downloads")||null}catch{return null}})();
+ saver.then(d=>{$("md").hidden=!d||!!b.demo});openSig=JSON.stringify(b);
 }
 const shell=()=>[$("head"),$("gal"),$("wall"),$("demo"),$("warn")];
 /* Posa di partenza e di arrivo: il libro sulla mensola, o la sua copertina sulla parete. */
@@ -345,7 +355,7 @@ function init(){
  document.addEventListener("click",e=>{
   const x=e.target.closest("button,.bk,[data-act],[data-wiki]");if(!x)return;const d=x.dataset;
   if(d.wiki!=null){follow(d.wiki);return}
-  if(x.closest("#book")){if(x.id==="shut"||d.act==="shut")closeBook();else if(x.id==="edit")LIB.editor.open(d.id);return}
+  if(x.closest("#book")){if(x.id==="shut"||d.act==="shut")closeBook();else if(x.id==="edit")LIB.editor.open(d.id);else if(x.id==="md")noteFile(d.id);return}
   if(x.id==="add"||d.act==="add")LIB.editor?.open();
   else if(x.id==="menu")LIB.menu?.open();
   else if(d.act==="import")(LIB.importUI||LIB.menu)?.open();

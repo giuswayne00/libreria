@@ -208,6 +208,18 @@ const tests = {
     await S.restore([{ id: "a", kind: "libro", status: "letti", title: "Z", _rev: S.get("a")._rev }]); const z = S.get("a"); assert.ok(z.title === "Z" && !z.author && !z.notes);
     await S.remove("a", z._rev); assert.equal(db.docs.size, 0);
   },
+  async "nota per Obsidian: reimportata dà lo stesso libro"() {
+    const L = load(), F = (n, t) => new File([t], n), vv = JSON.parse(fs.readFileSync(path.join(__dirname, "../../dati/raccolta.json"))).items;
+    const extra = { id: "x", kind: "articolo", status: "ora", title: 'Strano: "titolo"/a?', author: "A, B", rating: 3, url: "https://e.it/x", quote: "Una frase\nsu due righe", notes: "> prima\n\n## Dopo\ntesto" };
+    for (const b of [...vv, extra, { id: "y", kind: "libro", status: "leggere", title: "Vuoto" }]) {
+      const name = L.noteName(b); assert.ok(!/[\\/:*?"<>|]/.test(name) && name.endsWith(".md"), name);
+      const { items: [r] } = await L.importer.parse([F("Libri/" + name, L.toMarkdown(b))]), i = r.item, k = b.kind === "altro" ? "altro" : b.kind;
+      const want = { title: b.title, author: b.author || "", status: b.status, rating: b.rating || 0, url: b.url || "", notes: String(b.notes || "").trim(), quote: (b.quote || "").replace(/\s+/g, " ").trim() };
+      const got = { title: i.title, author: i.author || "", status: i.status, rating: i.rating || 0, url: i.url || "", notes: String(i.notes || "").trim(), quote: (i.quote || "").replace(/\s+/g, " ").trim() };
+      if (!b.quote) got.quote = "";
+      assert.deepEqual(got, want, b.title); assert.equal(i.kind, k, b.title + " tipo");
+    }
+  },
   async "store: copertine"() {
     let n = 0; const up = [], assets = { upload: async (b, o) => { if (!n++) throw err("store_unavailable"); up.push(o.type); return { id: "id1" }; } };
     const L = load({ db: fakeDb(), assets });

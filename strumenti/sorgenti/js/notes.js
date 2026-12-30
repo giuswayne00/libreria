@@ -303,3 +303,20 @@ window.LIB = window.LIB || {};
     return n;
   };
 }
+
+/* Il libro come nota di Obsidian, nello stesso formato delle note importate: reimportata, dà lo stesso libro. */
+{
+const LIB = window.LIB = window.LIB || {};
+const STATO = { letti: "letto", ora: "in lettura", leggere: "da leggere" }, TIPO = { libro: "libro", articolo: "articolo", altro: "nota" };
+const one = v => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+/* la citazione si omette solo se l'import la ritrova da sé come primo blocco ">" */
+LIB.toMarkdown = b => {
+  const notes = String(b.notes || "").replace(/\r\n?/g, "\n").trim(), quote = one(b.quote);
+  const head = [["autore", one(b.author)], ["tipo", b.kind && b.kind !== "libro" ? TIPO[b.kind] : ""], ["stato", STATO[b.status] || ""],
+    ["voto", b.rating ? `${b.rating}/5` : ""], ["fonte", one(b.source)], ["link", one(b.url)], ["anno", one(b.year)], ["pagine", one(b.pages)],
+    ["citazione", quote && !(quote.length <= 180 && notes.startsWith("> " + quote + "\n")) ? quote : ""]].filter(([, v]) => v).map(([k, v]) => `${k}${/^(tipo|citazione)$/.test(k) ? "::" : ":"} ${v}`);   // "::" dove Obsidian (Dataview) e l'import lo chiedono
+  return `# ${one(b.title) || "Senza titolo"}\n\n${head.join("\n")}${head.length ? "\n" : ""}\n---\n\n${notes ? notes + "\n" : ""}`;
+};
+/* nome del file: il titolo, senza i caratteri che Obsidian e i sistemi non accettano */
+LIB.noteName = b => (one(b.title).replace(/[\\/:*?"<>|#^[\]]+/g, " ").replace(/\s+/g, " ").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 120) || "Senza titolo") + ".md";
+}

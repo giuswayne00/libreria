@@ -1,7 +1,7 @@
 {
  "app": "libreria-personale",
  "version": 1,
- "date": "2026-12-29T18:48:32.000Z",
+ "date": "2026-12-30T17:43:28.000Z",
  "items": [
   {
    "id": "predictably-irrational-ovg4kj1mokduj",
@@ -1040,6 +1040,28 @@
    "color": "#ff5a1f",
    "created": "2026-12-29T18:42:41.469Z",
    "updated": "2026-12-29T18:42:41.469Z"
+  },
+  {
+   "id": "il-deserto-dei-tartari-dbuzzati1",
+   "kind": "libro",
+   "status": "letti",
+   "title": "Il deserto dei Tartari",
+   "author": "Dino Buzzati",
+   "quote": "Solo allora lo colpì il ricordo del lontanissimo giorno in cui per la prima volta egli era salito alla Fortezza. Giovanni capì come un'intera generazione si fosse in quel frattempo esaurita, come lui fosse giunto oramai al di là del culmine della sua vita, dalla parte dei vecchi, dove in quel giorno remoto gli era parso si trovasse l'altro generale. E a più di 40 anni, senza aver fatto nulla di buono, senza figli, veramente solo nel mondo, Giovanni si guardava attorno sgomento, sentendo declinare il proprio destino.",
+   "notes": "> Solo allora lo colpì il ricordo del lontanissimo giorno in cui per la prima volta egli era salito alla Fortezza. Giovanni capì come un'intera generazione si fosse in quel frattempo esaurita, come lui fosse giunto oramai al di là del culmine della sua vita, dalla parte dei vecchi, dove in quel giorno remoto gli era parso si trovasse l'altro generale. E a più di 40 anni, senza aver fatto nulla di buono, senza figli, veramente solo nel mondo, Giovanni si guardava attorno sgomento, sentendo declinare il proprio destino.\n\n*La vita ti metterà davanti al fatto che gli anni stanno passando e che ora sei tu quello vecchio.*\n\n*Come si invecchia e ci si rassegna alle proprie scelte passate. Come le cose cambiano e non ce ne accorgiamo. Come il tempo passa e non tiene conto di nessuno.*",
+   "created": "2026-12-30T17:41:52.000Z",
+   "updated": "2026-12-30T17:41:52.000Z"
+  },
+  {
+   "id": "declino-e-caduta-dell-impero-romano-egibbon1",
+   "kind": "libro",
+   "status": "letti",
+   "title": "Declino e caduta dell'impero romano",
+   "author": "Edward Gibbon",
+   "quote": "Quando il numero di coloro che ricevevano superò il numero di coloro che davano, le province romane furono oppresse dal peso dei tributi.",
+   "notes": "> Quando il numero di coloro che ricevevano superò il numero di coloro che davano, le province romane furono oppresse dal peso dei tributi.\n\n*Tenere a mente questa situazione e questi numeri dal punto di vista economico, per la stabilità di una nazione.*\n\n> È raro il caso che chi ha trascorso gran parte della propria vita negli affari di governo si abitui a vivere solo con se stesso, e nella perdita del potere ciò che più si sente è la mancanza di occupazione. Diocleziano invece aveva conservato il gusto per i piaceri più innocenti e naturali, e impiegava le ore libere nel costruire, piantare alberi e giardinaggio.\n\n*Se un imperatore può fare a meno del potere e dell'impegno del lavoro, allora puoi farlo anche tu, cercando il piacere nelle cose semplici.*",
+   "created": "2026-12-30T17:43:11.000Z",
+   "updated": "2026-12-30T17:43:28.000Z"
   }
  ]
 }

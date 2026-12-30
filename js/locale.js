@@ -68,7 +68,7 @@ const query=(da="",max=1/0)=>({where:(c,o,v)=>query(o===">"?v:da,max),orderBy:()
  onSnapshot:(ok,no)=>{const a={ok,no};ascolti.add(a);tutti().then(r=>ascolti.has(a)&&ok(lista(r)),e=>no?.(e));return()=>ascolti.delete(a)},doc});
 const FOTO="libreria-foto",via=id=>new URL("_blob/"+id,document.baseURI).href;
 const assets={upload:async(b,{type})=>{const id="f"+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>x.toString(16).padStart(2,"0")).join("");await(await caches.open(FOTO)).put(via(id),new Response(b,{headers:{"content-type":type}}));return{id}},delete:async id=>{await(await caches.open(FOTO)).delete(via(id))}};
-const downloads={save:async({filename,data})=>{const f=new File([data],filename,{type:"application/json"});
+const downloads={save:async({filename,data})=>{const f=new File([data],filename,{type:/\.md$/i.test(filename)?"text/markdown":"application/json"});
  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==="AbortError")throw{code:"declined"}}}
  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}};
 window.claude={use:async n=>n==="db"?(await apri,await semina,{commit,collection:()=>query(),doc:p=>doc(p.split("/").pop())}):n==="assets"&&"caches"in self?assets:n==="downloads"?downloads:null};
