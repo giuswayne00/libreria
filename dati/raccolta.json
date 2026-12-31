@@ -1,7 +1,7 @@
 {
  "app": "libreria-personale",
  "version": 1,
- "date": "2026-12-31T13:37:56.000Z",
+ "date": "2026-12-31T13:40:23.000Z",
  "items": [
   {
    "id": "predictably-irrational-ovg4kj1mokduj",
@@ -1117,6 +1117,17 @@
    "notes": "> Sconfiggere la paura è uguale a definire la paura.\n\n> Per qualche giorno nutriti di cibi pessimi e scarsi, vestiti di abiti ruvidi e rozzi, e poi chiediti: è davvero questo ciò che temo?\n> — Seneca\n\n> Quello che fate è infinitamente più importante di come lo fate. L'efficienza è ancora importante, ma è inutile se non viene applicata alle cose giuste. Essere selettivi, fare meno, è la via per la produttività. Concentratevi sulle poche cose importanti e ignorate il resto.\n\n> Un uomo è ricco in proporzione alle cose di cui riesce a fare a meno.\n> — Henry David Thoreau\n\n> Siate parte del vostro mercato di riferimento e non fate illazioni su ciò di cui hanno bisogno gli altri o su cosa saranno disposti a comprare.",
    "created": "2026-12-31T13:37:56.000Z",
    "updated": "2026-12-31T13:37:56.000Z"
+  },
+  {
+   "id": "nexus-yharari1",
+   "kind": "libro",
+   "status": "letti",
+   "title": "Nexus",
+   "author": "Yuval Noah Harari",
+   "quote": "Alcune storie sono in grado di creare un terzo livello di realtà: la realtà intersoggettiva. Mentre le cose soggettive, come il dolore, esistono in una singola mente, le cose intersoggettive, come le leggi, gli dei, le nazioni, le società e le valute, esistono grazie alla connessione tra un gran numero di menti. Più precisamente, esistono nelle storie che la gente si racconta. Le informazioni che gli esseri umani si scambiano sulle cose intersoggettive non rappresentano qualcosa che esisteva già prima dello scambio di informazioni: in effetti è lo scambio di informazioni che crea questa cosa.",
+   "notes": "> Alcune storie sono in grado di creare un terzo livello di realtà: la realtà intersoggettiva. Mentre le cose soggettive, come il dolore, esistono in una singola mente, le cose intersoggettive, come le leggi, gli dei, le nazioni, le società e le valute, esistono grazie alla connessione tra un gran numero di menti. Più precisamente, esistono nelle storie che la gente si racconta. Le informazioni che gli esseri umani si scambiano sulle cose intersoggettive non rappresentano qualcosa che esisteva già prima dello scambio di informazioni: in effetti è lo scambio di informazioni che crea questa cosa.\n\n*Per capire questa citazione, chiediti: se smetto di parlarne, smette di esistere?*",
+   "created": "2026-12-31T13:40:23.000Z",
+   "updated": "2026-12-31T13:40:23.000Z"
   }
  ]
 }
