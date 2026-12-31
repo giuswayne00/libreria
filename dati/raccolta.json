@@ -1,7 +1,7 @@
 {
  "app": "libreria-personale",
  "version": 1,
- "date": "2026-12-30T18:31:40.000Z",
+ "date": "2026-12-31T13:35:30.000Z",
  "items": [
   {
    "id": "predictably-irrational-ovg4kj1mokduj",
@@ -1095,6 +1095,17 @@
    "notes": "> Aveva sempre intuito che l'essenza dell'esperienza umana consisteva soprattutto non nelle esperienze principali, come il giorno del matrimonio e i trionfi che spiccavano nelle memorie come date segnate in rosso sui calendari, ma nel normale fluire delle piccole cose: nei pomeriggi dei fine settimana in cui ogni membro della famiglia era impegnato nel proprio svago, con i loro incroci e collegamenti casuali, i dialoghi da dimenticare presto. Era la somma di simili ore che creava una sinergia importante ed eterna.\n\n> La nostra nuova epoca di espansione non terraformerà niente. Gioiremo delle difficoltà e accoglieremo le bizzarrie. Non modificheremo l'universo per adattarlo a noi, ma saremo noi ad adattarci.\n\n*È l'uomo, piccolo, che deve adattarsi. Qualsiasi tentativo di adattare il contesto all'uomo è nocivo nel lungo termine.*",
    "created": "2026-12-30T18:31:40.000Z",
    "updated": "2026-12-30T18:31:40.000Z"
+  },
+  {
+   "id": "i-figli-di-dune-fherbert1",
+   "kind": "libro",
+   "status": "letti",
+   "title": "I figli di Dune",
+   "author": "Frank Herbert",
+   "quote": "La marmaglia crede che se un pochino è una cosa buona, allora una quantità maggiore deve essere meglio.",
+   "notes": "> La marmaglia crede che se un pochino è una cosa buona, allora una quantità maggiore deve essere meglio.\n\n*Perfetta per definire i soldi.*\n\n> L'opportunismo a breve termine fallisce sempre sul lungo periodo.\n\n> Non trovate strano che tutto quello che volete credere sia solo ciò che vi dà conforto? In che altro modo gli umani inventano le trappole che ci tradiscono e ci spingono nella mediocrità, se non questo?\n\n*Se credere a una cosa ti dà conforto, probabilmente non è la cosa giusta a cui credere: c'è una tua volontà di crederci, a prescindere dalla sua realtà.*\n\n> Le differenze sono la protezione della sopravvivenza per una specie.\n\n*È proprio una regola dell'evoluzione.*",
+   "created": "2026-12-31T13:35:30.000Z",
+   "updated": "2026-12-31T13:35:30.000Z"
   }
  ]
 }
