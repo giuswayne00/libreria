@@ -1,7 +1,7 @@
 {
  "app": "libreria-personale",
  "version": 1,
- "date": "2026-12-31T13:35:30.000Z",
+ "date": "2026-12-31T13:37:56.000Z",
  "items": [
   {
    "id": "predictably-irrational-ovg4kj1mokduj",
@@ -1106,6 +1106,17 @@
    "notes": "> La marmaglia crede che se un pochino è una cosa buona, allora una quantità maggiore deve essere meglio.\n\n*Perfetta per definire i soldi.*\n\n> L'opportunismo a breve termine fallisce sempre sul lungo periodo.\n\n> Non trovate strano che tutto quello che volete credere sia solo ciò che vi dà conforto? In che altro modo gli umani inventano le trappole che ci tradiscono e ci spingono nella mediocrità, se non questo?\n\n*Se credere a una cosa ti dà conforto, probabilmente non è la cosa giusta a cui credere: c'è una tua volontà di crederci, a prescindere dalla sua realtà.*\n\n> Le differenze sono la protezione della sopravvivenza per una specie.\n\n*È proprio una regola dell'evoluzione.*",
    "created": "2026-12-31T13:35:30.000Z",
    "updated": "2026-12-31T13:35:30.000Z"
+  },
+  {
+   "id": "4-ore-alla-settimana-tferriss1",
+   "kind": "libro",
+   "status": "letti",
+   "title": "4 ore alla settimana",
+   "author": "Tim Ferriss",
+   "quote": "Sconfiggere la paura è uguale a definire la paura.",
+   "notes": "> Sconfiggere la paura è uguale a definire la paura.\n\n> Per qualche giorno nutriti di cibi pessimi e scarsi, vestiti di abiti ruvidi e rozzi, e poi chiediti: è davvero questo ciò che temo?\n> — Seneca\n\n> Quello che fate è infinitamente più importante di come lo fate. L'efficienza è ancora importante, ma è inutile se non viene applicata alle cose giuste. Essere selettivi, fare meno, è la via per la produttività. Concentratevi sulle poche cose importanti e ignorate il resto.\n\n> Un uomo è ricco in proporzione alle cose di cui riesce a fare a meno.\n> — Henry David Thoreau\n\n> Siate parte del vostro mercato di riferimento e non fate illazioni su ciò di cui hanno bisogno gli altri o su cosa saranno disposti a comprare.",
+   "created": "2026-12-31T13:37:56.000Z",
+   "updated": "2026-12-31T13:37:56.000Z"
   }
  ]
 }
